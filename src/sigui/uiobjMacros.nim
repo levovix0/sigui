@@ -1,4 +1,4 @@
-import std/[macros, strutils]
+import std/[macros, strutils, sequtils]
 import pkg/fusion/[astdsl]
 import ./[uiobj, events, properties]
 export events, properties
@@ -627,12 +627,16 @@ proc makeLayoutTrStmt(x: NimNode, c: MkLayoutContext): NimNode =
     elif x.kind in {nnkIfStmt, nnkWhenStmt}:
       var branches: seq[NimNode]
       for branch in x.children:
+        # break
+        let hasBreak = branch[^1].kind == nnkStmtList and branch[^1][0..^1].anyIt(it.kind == nnkBreakStmt and it.len == 1 and it[0].kind == nnkEmpty)
+        
         branch[^1] = buildAst:
           stmtList:
             var fwd: seq[NimNode]
             (trFwd(branch[^1], fwd))
             for x in fwd: x
             makeLayoutTr(ident "parent", ident "this", branch[^1], c)
+            if hasBreak: returnStmt(empty())
         branches.add branch
       
       x.kind.newTree(branches)
@@ -748,6 +752,11 @@ proc makeLayoutTrStmt(x: NimNode, c: MkLayoutContext): NimNode =
         x[1..^2] &
         makeLayoutTr(ident("parent"), ident("this"), x[^1], c)
       )
+
+    
+    # break
+    elif x.kind == nnkBreakStmt and x.len == 1 and x[0].kind == nnkEmpty:
+      returnStmt: empty()
     
 
     else:
