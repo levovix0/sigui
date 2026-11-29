@@ -1,5 +1,5 @@
 import pkg/[vmath]
-import ./[events, properties, uiobj, window]
+import ./[events, properties, uiobj, uibase, window]
 export MouseButton, MouseMoveEvent
 
 type
@@ -115,12 +115,34 @@ proc mouseXy*(this: MouseArea): CustomProperty[Vec2] =
   )
 
 
+proc visibleRect(this: MouseArea): Rect =
+  ## the part of this area that is actually visible on screen — its rect
+  ## intersected with all ancestor ClipRects.
+  ## An object may occupy space outside of the visible region: for example,
+  ## content of a scrolled ScrollArea extends past its ClipRect. The mouse
+  ## must not work in clipped out parts — nothing is drawn there.
+  result = rect(this.globalXy, this.wh)
+  var p = this.parent
+  while p != nil:
+    if p of ClipRect:
+      let clip = rect(p.globalXy, p.wh)
+      let x2 = min(result.x + result.w, clip.x + clip.w)
+      let y2 = min(result.y + result.h, clip.y + clip.h)
+      result.x = max(result.x, clip.x)
+      result.y = max(result.y, clip.y)
+      result.w = x2 - result.x
+      result.h = y2 - result.y
+      if result.w <= 0 or result.h <= 0:
+        return rect(0, 0, -1, -1)  # fully clipped out, matches no mouse position
+    p = p.parent
+
+
 proc handleMouseMoveEvent(this: MouseArea, e: MouseMoveEvent, signal: Signal) =
-  let pos = this.globalXy
+  let visible = this.visibleRect()
   if (
     e.kind != MouseMoveKind.leave and
-    e.pos.x.float32 in pos.x..(pos.x + this.w[]) and
-    e.pos.y.float32 in pos.y..(pos.y + this.h[])
+    e.pos.x.float32 in visible.x..(visible.x + visible.w) and
+    e.pos.y.float32 in visible.y..(visible.y + visible.h)
   ):
     this.hovered[] = true
   else:
