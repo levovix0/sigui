@@ -115,12 +115,8 @@ proc mouseXy*(this: MouseArea): CustomProperty[Vec2] =
   )
 
 
-proc visibleRect(this: MouseArea): Rect =
-  ## the part of this area that is actually visible on screen — its rect
-  ## intersected with all ancestor ClipRects.
-  ## An object may occupy space outside of the visible region: for example,
-  ## content of a scrolled ScrollArea extends past its ClipRect. The mouse
-  ## must not work in clipped out parts — nothing is drawn there.
+proc visibleRect(this: Uiobj): Rect =
+  ## the rect that is not clipped out by ClipRect
   result = rect(this.globalXy, this.wh)
   var p = this.parent
   while p != nil:
