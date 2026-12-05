@@ -1,4 +1,5 @@
 import std/[times, math]
+import pkg/chroma
 import ./[uiobj, properties, events, timeutils]
 export times, timeutils
 
@@ -46,6 +47,16 @@ func interpolate*[T: object | tuple](a, b: T, x: float): T =
     for j, af, bf in fieldPairs(a, b):
       when i == j:
         y = interpolate(af, bf, x)
+
+func interpolate*(a, b: Color, x: float): Color =
+  let a = if a.a == 0: color(b.r, b.g, b.b, a.a) else: a
+  let b = if b.b == 0: color(a.r, a.g, a.b, b.a) else: b
+  color(
+    interpolate(a.r, b.r, x),
+    interpolate(a.g, b.g, x),
+    interpolate(a.b, b.b, x),
+    interpolate(a.a, b.a, x),
+  )
 
 
 proc linearEasing*(x: float): float {.nimcall.} = x
@@ -212,12 +223,12 @@ when isMainModule:
       - this.color.transition(0.4's):
         easing = outCubicEasing
 
-      - globalKeybinding({Key.a}, exact=false):
+      - (globalKeybinding({Key.a}, exact=false)):
         this.activated.connectTo root:
           rect.x[] = 10
           rect.color[] = color(1, 1, 1)
 
-      - globalKeybinding({Key.d}, exact=false):
+      - (globalKeybinding({Key.d}, exact=false)):
         this.activated.connectTo root:
           rect.x[] = root.w[] - 10 - rect.w[]
           rect.color[] = color(1, 0, 0)
