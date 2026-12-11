@@ -105,7 +105,7 @@ type
     globalX*, globalY*: Property[float32]
       ## position, relative to UiRoot (the window)
     
-    gotSignal*: Event[Signal]  # emits when Signal is recieved by this object (before subtree signals)
+    gotSignal*: Event[Signal]  # emits when Signal is received by this object (before subtree signals)
     completed*: Event[void]    # emits when object and it's childs is fully constructed by makeLayout (see ./uiobjMacros)
     deleted*: Event[void]      # emits when delete is called, before actiual deletion or deletionAnimation start
     
